@@ -89,7 +89,7 @@ def packet_callback(packet):
                 log_alert(f"scan:{src}", "HIGH", "Port-Scan Burst", f"{src} probed {len(scan_tracker[src])} ports", proc)
 
             # High-risk legacy/lateral ports (check destination port only; downgrade local LAN SMB)
-            if dp in (21, 23):
+            if dp in (21, 23) and (packet[TCP].flags & 0x02):
                 data["alert"] = "Insecure Proto"
                 log_alert(f"leg:{src}:{dst}:{dp}", "HIGH", "FTP/Telnet Traffic", f"{src}:{sp} -> {dst}:{dp}", proc)
             elif dp in (445, 3389, 6667) and not is_lan:

@@ -117,8 +117,11 @@ class AiAnalyzeView(APIView):
             ips[f"{d['src']}->{d['dst']}:{d.get('dport','')}"] += 1
 
         prompt = (
-            "You are a Linux network security analyst. Summarize this live capture and persistent security alert log in 4-5 concise bullet points:\n"
-            f"- Persistent Security Alerts: {alerts}\n"
+            "You are a senior Linux network security analyst. Summarize this live capture in 4-5 concise, accurate bullet points. "
+            "IMPORTANT TRIAGE RULES: Treat standard HTTPS (:443) to well-known platforms (github.com, google.com, etc.), local .local mDNS discovery, "
+            "and 'system-dns/mdns' or 'ephemeral-socket' labels as normal benign baseline traffic—do NOT label them malicious unless listed in Persistent Security Alerts. "
+            "If Persistent Security Alerts is empty, clearly state that network posture looks healthy with no active threats detected.\n"
+            f"- Persistent Security Alerts: {alerts if alerts else 'None (0 active alerts)'}\n"
             f"- Top Active Apps: {dict(procs.most_common(6))}\n"
             f"- Top Domains/SNI: {dict(domains.most_common(8))}\n"
             f"- Top Flows: {dict(ips.most_common(8))}"
