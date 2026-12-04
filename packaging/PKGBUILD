@@ -1,0 +1,17 @@
+# Maintainer: MrParticle02
+pkgname=nobara-security-suite
+pkgver=1.1.0
+pkgrel=1
+pkgdesc="Unified local Linux security command center with packet inspection, encrypted vault, protocol labs, honeypots & log sentinel"
+arch=('any')
+url="https://github.com"
+license=('MIT')
+depends=('python' 'python-pip' 'libpcap' 'libnotify' 'redis' 'libcap')
+source=("$pkgname-$pkgver.tar.gz::https://github.com")
+sha256sums=('9a618b22ee3622e4456f4c417323f46c397653ee1b8d75e67a8c15d0cf457c99')
+
+package() {
+    install -dm755 "$pkgdir/opt/$pkgname"
+    cp -r "$srcdir/$pkgname-v$pkgver/"* "$pkgdir/opt/$pkgname/"
+    install -Dm644 "$srcdir/$pkgname-v$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -28,6 +28,14 @@ else
     echo "Warning: Unsupported package manager. Ensure python3, pip, redis/valkey, and libpcap are installed."
 fi
 
+# Ensure user can read system journal logs for LogPulse (especially on Debian/Ubuntu)
+for grp in systemd-journal adm; do
+    if getent group "$grp" >/dev/null 2>&1 && ! id -nG "$USER" | grep -qw "$grp"; then
+        echo "==> Adding $USER to $grp group for LogPulse journal access..."
+        sudo usermod -aG "$grp" "$USER" || true
+    fi
+done
+
 # 2. Build self-contained virtual environment
 echo "==> Setting up isolated Python venv..."
 python3 -m venv "$INSTALL_DIR/venv"
