@@ -1,22 +1,30 @@
-# Hi, I'm MrParticle02 — Nobara Security Suite
+# Nobara Security Suite // Master Hub
 
-Builder of local-first cybersecurity utilities, network telemetry dashboards, and Linux automation tools. This repository houses the **Nobara Security Suite**, a modular 6-tool cybersecurity and network telemetry workbench for Nobara Linux.
-
-## Core Architecture
-- **Master Hub (`:8080`)**: Multi-threaded Python control plane with `X-Hub-Token` CSRF protection and frameless desktop window launching.
-- **Loopback Isolation**: Dashboards bind strictly to `127.0.0.1` to keep local management tools private.
+A unified local Linux security command center combining real-time packet inspection, encrypted credential storage, protocol labs, multi-port honeypots, LAN device auditing, and authentication log monitoring.
 
 ## Included Modules
-- **NetSniffer** (`:8000`): Live Scapy packet capture and protocol breakdown.
-- **VaultGen** (`:8001`): Encrypted credential vault and RFC 6238 TOTP 2FA generator.
-- **NetLab** (`:8002`): Interactive DNS resolver, socket tester, and TLS inspector.
-- **DecoyNet** (`:8003`): Multi-port deception honeypot (SSH, Telnet, HTTP).
-- **PortRecon** (`:8004`): Local subnet and IoT device auditor.
-- **LogPulse** (`:8005`): Real-time Linux security log sentinel.
+* **Master Hub (`:8080`)** — Unified control plane with live system health metrics, systemd service controls, desktop threat notifications, and threat-aware memory management.
+* **NetSniffer (`:8000`)** — Real-time Scapy & Redis packet sniffer, protocol analyzer, and local Ollama AI threat summarizer.
+* **VaultGen (`:8001`)** — Master-password encrypted credential manager and TOTP 2FA generator.
+* **NetLab (`:8002`)** — Interactive DNS, TCP/UDP socket, TLS, and router TTL hop lab.
+* **DecoyNet (`:8003`)** — Multi-port TCP honeypot trapping SSH (`:2222`), Telnet (`:2323`), and HTTP (`:8088`).
+* **PortRecon (`:8004`)** — Local LAN & IoT device auditor with ARP mapping and port checks.
+* **LogPulse (`:8005`)** — Real-time Linux `journalctl`, `sudo`, and authentication security sentinel.
 
-## Quick Start
+## Supported Distributions
+* **Fedora / Nobara** (`dnf`)
+* **Ubuntu / Debian** (`apt`)
+* **Arch / EndeavourOS** (`pacman`)
+
+## Quick Install
 ```bash
-pip install -r requirements.txt
-./start-suite.sh
-python3 hub/hub.py
+tar -xzf nobara-security-suite-v1.0.0.tar.gz
+cd nobara-security-suite
+./install.sh
+```
+Once installed, launch **Nobara Security Suite** directly from your desktop application menu or visit `http://127.0.0.1:8080`.
+
+## Uninstall
+```bash
+./uninstall.sh
 ```
