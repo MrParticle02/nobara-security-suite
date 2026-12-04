@@ -177,7 +177,7 @@ document.getElementById('sock-events').innerHTML=d.events.map(e=>`<div>${e}</div
 document.getElementById('res-sock').style.display='grid';
 }
 
-let baseIp='192.168.50.146';
+let baseIp='192.168.1.100';
 function updateSubnet(){
 const cidr=parseInt(document.getElementById('cidr-slider').value);
 const mask=(0xFFFFFFFF<<(32-cidr))>>>0;
