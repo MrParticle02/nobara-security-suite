@@ -15,7 +15,7 @@ def detect_default_iface():
         pass
     return str(conf.iface or "eth0")
 
-if not r.exists("sniffer:iface") or r.get("sniffer:iface") not in psutil.net_if_addrs():
+if not r.exists("sniffer:iface") or (r.get("sniffer:iface") != "any" and r.get("sniffer:iface") not in psutil.net_if_addrs()):
     r.set("sniffer:iface", detect_default_iface())
 
 port_proc_cache, last_cache_refresh = {}, 0
@@ -133,8 +133,12 @@ def start():
         if r.get("sniffer:paused") == "1":
             time.sleep(0.5); continue
         iface = r.get("sniffer:iface") or detect_default_iface()
-        conf.iface = iface
-        try: sniff(iface=iface, prn=packet_callback, store=False, timeout=1)
+        try:
+            if iface == "any":
+                sniff(prn=packet_callback, store=False, timeout=1)
+            else:
+                conf.iface = iface
+                sniff(iface=iface, prn=packet_callback, store=False, timeout=1)
         except Exception: time.sleep(1)
 
 if __name__ == "__main__":

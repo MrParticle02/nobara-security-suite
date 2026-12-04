@@ -154,6 +154,7 @@ td {
                 <div class="actions">
                     <span class="badge" id="status-badge"><span class="dot"></span> <span id="status-text">Capturing</span></span>
                     <button class="btn ai" id="ai-btn" onclick="runAiAudit()">AI Analyze</button>
+                    <a href="/api/export-report/" class="btn">Export Audit</a>
                     <a href="/api/export/" class="btn">Export .pcap</a>
                     <button class="btn" id="pause-btn" onclick="sendControl('toggle_pause')">Pause</button>
                     <button class="btn danger" onclick="sendControl('clear')">Clear</button>
@@ -277,7 +278,7 @@ td {
                 if (sel.dataset.ifaces !== cur) {
                     sel.dataset.ifaces = cur;
                     sel.innerHTML = d.interfaces.map(i => {
-                        const tag = i === 'lo' ? 'Loopback' : (i.startsWith('wl') ? 'Wi-Fi' : (i.startsWith('en') || i.startsWith('eth') ? 'Ethernet' : 'Interface'));
+                        const tag = i === 'any' ? 'All Interfaces' : i === 'lo' ? 'Loopback' : (i.startsWith('wl') ? 'Wi-Fi' : (i.startsWith('en') || i.startsWith('eth') ? 'Ethernet' : 'Interface'));
                         return `<option value="${i}">${i} (${tag})</option>`;
                     }).join('');
                 }
