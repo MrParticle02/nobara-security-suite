@@ -1,0 +1,136 @@
+import json, tempfile, os, time, urllib.request
+from collections import Counter
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from django.shortcuts import render
+from django.http import HttpResponse
+from scapy.all import IP, TCP, UDP, ICMP, wrpcap
+import redis
+
+r = redis.Redis(host="localhost", port=6379, decode_responses=True)
+PROTO_NAMES = {1: "ICMP", 6: "TCP", 17: "UDP"}
+
+class DashboardView(APIView):
+    def get(self, request):
+        return render(request, "dashboard/index.html")
+
+class PacketsView(APIView):
+    def get(self, request):
+        limit = int(request.query_params.get("limit", 50))
+        proto_filter = request.query_params.get("proto", "").upper()
+        search = request.query_params.get("q", "").strip().lower()
+        packets = []
+        for item in r.lrange("sniffer:packets", 0, 399):
+            p = json.loads(item)
+            p["proto_name"] = PROTO_NAMES.get(p["proto"], str(p["proto"]))
+            if proto_filter and proto_filter != "ALL" and p["proto_name"] != proto_filter:
+                continue
+            if search:
+                hay = f"{p.get('src','')} {p.get('dst','')} {p.get('sport','')} {p.get('dport','')} {p.get('info','')} {p.get('proc','')} {p.get('alert','')}".lower()
+                if search not in hay: continue
+            packets.append(p)
+            if len(packets) >= limit: break
+        return Response(packets)
+
+class StatsView(APIView):
+    def get(self, request):
+        raw = r.lrange("sniffer:packets", 0, -1)
+        total_bytes, recent_bytes, recent_pkts = 0, 0, 0
+        now = time.time()
+        protos = {"TCP": 0, "UDP": 0, "ICMP": 0, "OTHER": 0}
+        ip_counter, proc_counter, domain_counter = Counter(), Counter(), Counter()
+
+        for item in raw:
+            d = json.loads(item)
+            length = d.get("length", 0)
+            total_bytes += length
+            if now - d.get("time", 0) <= 5.0:
+                recent_bytes += length
+                recent_pkts += 1
+            name = PROTO_NAMES.get(d["proto"], "OTHER")
+            protos[name] = protos.get(name, 0) + 1
+            ip_counter[d["src"]] += length
+            ip_counter[d["dst"]] += length
+            if d.get("proc"): proc_counter[d["proc"]] += length
+            if d.get("info"): domain_counter[d["info"].split(": ", 1)[-1]] += 1
+
+        alerts = [json.loads(a) for a in r.lrange("sniffer:alerts", 0, 49)]
+        return Response({
+            "total": len(raw), "total_bytes": total_bytes,
+            "bps": round(recent_bytes / 5.0), "pps": round(recent_pkts / 5.0, 1),
+            "protocols": protos,
+            "top_procs": [{"proc": p, "bytes": b} for p, b in proc_counter.most_common(5)],
+            "top_domains": [{"domain": dom, "count": c} for dom, c in domain_counter.most_common(5)],
+            "top_talkers": [{"ip": ip, "bytes": b} for ip, b in ip_counter.most_common(5)],
+            "alerts": alerts,
+            "alert_total": r.llen("sniffer:alerts"),
+            "paused": r.get("sniffer:paused") == "1",
+            "iface": r.get("sniffer:iface") or "wlp8s0",
+        })
+
+class ControlView(APIView):
+    def post(self, request):
+        action = request.data.get("action")
+        if action == "toggle_pause":
+            r.set("sniffer:paused", "0" if r.get("sniffer:paused") == "1" else "1")
+        elif action == "clear":
+            r.delete("sniffer:packets")
+        elif action == "clear_alerts":
+            r.delete("sniffer:alerts")
+        elif action == "set_iface":
+            iface = request.data.get("iface", "wlp8s0").strip()
+            if iface in ["wlp8s0", "lo", "enp7s0"]: r.set("sniffer:iface", iface)
+        return Response({"status": "ok"})
+
+class ExportPcapView(APIView):
+    def get(self, request):
+        scapy_pkts = []
+        for item in reversed(r.lrange("sniffer:packets", 0, -1)):
+            d = json.loads(item)
+            pkt = IP(src=d["src"], dst=d["dst"])
+            if d["proto"] == 6: pkt = pkt / TCP(sport=d.get("sport", 0), dport=d.get("dport", 0))
+            elif d["proto"] == 17: pkt = pkt / UDP(sport=d.get("sport", 0), dport=d.get("dport", 0))
+            elif d["proto"] == 1: pkt = pkt / ICMP()
+            pkt.time = d.get("time", 0)
+            scapy_pkts.append(pkt)
+        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".pcap"); tmp.close()
+        wrpcap(tmp.name, scapy_pkts)
+        with open(tmp.name, "rb") as f: content = f.read()
+        os.unlink(tmp.name)
+        resp = HttpResponse(content, content_type="application/vnd.tcpdump.pcap")
+        resp["Content-Disposition"] = 'attachment; filename="netsniffer_capture.pcap"'
+        return resp
+
+class AiAnalyzeView(APIView):
+    def post(self, request):
+        raw = r.lrange("sniffer:packets", 0, 299)
+        alerts = [json.loads(a) for a in r.lrange("sniffer:alerts", 0, 15)]
+        if not raw and not alerts:
+            return Response({"analysis": "No packets or alerts captured yet."})
+        procs, domains, ips = Counter(), Counter(), Counter()
+        for item in raw:
+            d = json.loads(item)
+            if d.get("proc"): procs[d["proc"]] += 1
+            if d.get("info"): domains[d["info"]] += 1
+            ips[f"{d['src']}->{d['dst']}:{d.get('dport','')}"] += 1
+
+        prompt = (
+            "You are a Linux network security analyst. Summarize this live capture and persistent security alert log in 4-5 concise bullet points:\n"
+            f"- Persistent Security Alerts: {alerts}\n"
+            f"- Top Active Apps: {dict(procs.most_common(6))}\n"
+            f"- Top Domains/SNI: {dict(domains.most_common(8))}\n"
+            f"- Top Flows: {dict(ips.most_common(8))}"
+        )
+        try:
+            tags_res = urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=3)
+            models = json.loads(tags_res.read().decode()).get("models", [])
+            if not models:
+                return Response({"analysis": "Ollama is running on 11434, but no models are pulled yet."})
+            model_name = models[0]["name"]
+            req_data = json.dumps({"model": model_name, "prompt": prompt, "stream": False}).encode()
+            req = urllib.request.Request("http://127.0.0.1:11434/api/generate", data=req_data, headers={"Content-Type": "application/json"})
+            gen_res = urllib.request.urlopen(req, timeout=45)
+            reply = json.loads(gen_res.read().decode()).get("response", "No response.")
+            return Response({"model": model_name, "analysis": reply})
+        except Exception as e:
+            return Response({"analysis": f"Could not reach local Ollama on 127.0.0.1:11434 ({e})."})

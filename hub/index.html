@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Suite Hub</title>
+<style>
+  :root {
+    --bg: #0b0914;
+    --card: #161126;
+    --card-hover: #1d1633;
+    --border: #3a2663;
+    --border-online: #7c3aed;
+    --purple: #8b5cf6;
+    --purple-hover: #7c3aed;
+    --text: #f3f0ff;
+    --muted: #a79bc2;
+    --green: #10b981;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 24px 16px; display: flex; justify-content: center; }
+  .wrap { width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 14px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 6px; }
+  .title-box { display: flex; align-items: center; gap: 12px; }
+  .shield { width: 38px; height: 38px; border-radius: 10px; background: rgba(139, 92, 246, 0.18); border: 1px solid var(--purple); display: grid; place-items: center; font-size: 19px; }
+  h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.2px; }
+  .sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .hdr-actions { display: flex; gap: 8px; }
+  .btn { border: none; border-radius: 8px; padding: 8px 14px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: 0.15s; color: #fff; }
+  .btn-purple { background: var(--purple); }
+  .btn-purple:hover { background: var(--purple-hover); }
+  .btn-danger { background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.55); color: #fca5a5; }
+  .btn-danger:hover { background: rgba(239, 68, 68, 0.32); }
+  .btn-ghost { background: rgba(139, 92, 246, 0.15); border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--purple); }
+  .health-bar { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 0.78rem; color: var(--muted); }
+  .health-item strong { color: var(--text); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 740px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; transition: 0.15s; }
+  .card:hover { background: var(--card-hover); border-color: #553794; }
+  .card.online { border-color: var(--border-online); box-shadow: 0 0 18px rgba(124, 58, 237, 0.14); }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .app-name { font-size: 1rem; font-weight: 700; }
+  .port { font-size: 0.78rem; color: var(--purple); font-family: monospace; margin-left: 4px; }
+  .badge { font-size: 0.68rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; letter-spacing: 0.4px; }
+  .badge.off { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #f87171; }
+  .badge.on { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.5); color: #34d399; }
+  .desc { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+  .card-actions { display: flex; gap: 8px; align-items: center; }
+  .footer { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.8rem; }
+  .traps { display: flex; flex-wrap: wrap; gap: 8px; }
+  .trap-pill { font-family: monospace; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+  .trap-closed { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #f87171; }
+  .trap-open { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.5); color: #34d399; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="title-box">
+      <div class="shield">🛡️</div>
+      <div>
+        <h1>Nobara Security Suite // Master Hub</h1>
+        <div class="sub">Central command dashboard for local network telemetry, encryption, protocol labs &amp; active defense</div>
+      </div>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn btn-purple" onclick="sendAction('start_all')">Launch All Services</button>
+      <button class="btn btn-danger" onclick="sendAction('stop_all')">Stop All Services</button>
+    </div>
+  </div>
+
+  <div class="health-bar">
+    <div class="health-item">Interface: <strong id="h-iface">--</strong></div>
+    <div class="health-item">Local IP: <strong id="h-ip">--</strong></div>
+    <div class="health-item">CPU Load: <strong id="h-cpu">--</strong></div>
+    <div class="health-item">Memory: <strong id="h-ram">--</strong></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="footer">
+    <strong>DecoyNet Active Traps:</strong>
+    <div class="traps" id="traps"></div>
+  </div>
+</div>
+
+<script>
+const TOKEN = "__HUB_TOKEN__";
+
+async function sendAction(action, id = null) {
+  await fetch("/api/action", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Hub-Token": TOKEN },
+    body: JSON.stringify({ action, id })
+  });
+  setTimeout(refresh, 400);
+}
+
+async function refresh() {
+  try {
+    const res = await fetch("/api/status");
+    const data = await res.json();
+
+    if (data.health) {
+      document.getElementById("h-iface").textContent = data.health.iface;
+      document.getElementById("h-ip").textContent = data.health.ip;
+      document.getElementById("h-cpu").textContent = data.health.cpu;
+      document.getElementById("h-ram").textContent = data.health.ram;
+    }
+
+    const grid = document.getElementById("grid");
+    grid.innerHTML = data.apps.map(app => `
+      <div class="card ${app.online ? 'online' : ''}">
+        <div>
+          <div class="card-top">
+            <div><span class="app-name">${app.name}</span><span class="port">:${app.port}</span></div>
+            <span class="badge ${app.online ? 'on' : 'off'}">${app.online ? '● ONLINE' : '● OFFLINE'}</span>
+          </div>
+          <div class="desc" style="margin-top:8px;">${app.desc}</div>
+        </div>
+        <div class="card-actions">
+          ${app.online
+            ? `<button class="btn btn-purple" onclick="sendAction('open_win', '${app.id}')">Open UI</button>
+               <button class="btn btn-danger" onclick="sendAction('stop', '${app.id}')">Stop</button>`
+            : `<button class="btn btn-purple" onclick="sendAction('start', '${app.id}')">Launch Service</button>`
+          }
+        </div>
+      </div>
+    `).join("");
+
+    const trapsEl = document.getElementById("traps");
+    trapsEl.innerHTML = Object.entries(data.traps).map(([port, open]) => `
+      <span class="trap-pill ${open ? 'trap-open' : 'trap-closed'}">
+        :${port} ${open ? 'LISTENING' : 'CLOSED'}
+      </span>
+    `).join("");
+  } catch (e) {}
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

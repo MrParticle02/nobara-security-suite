@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>DecoyNet — Active Honeypot & Threat Lab</title>
+<style>
+:root{--bg:#000000;--card:#0c0a10;--border:#261a36;--text:#e6edf3;--muted:#8b949e;--red:#f85149;--accent:#9333ea;--green:#3fb950;--amber:#d29922}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;margin:0;padding:24px}
+.wrap{max-width:1020px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+h1{margin:0;font-size:22px;color:var(--red)}.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.actions{display:flex;gap:8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+.card h3{margin:0 0 6px;font-size:13px;color:var(--accent)}.stat{font-size:24px;font-weight:700;font-family:monospace}
+.cmd{background:#090c10;padding:8px;border-radius:6px;font-family:monospace;font-size:12px;color:var(--green);margin-top:8px}
+button{background:var(--card);color:var(--text);border:1px solid var(--border);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600;font-size:12px}
+button:hover{border-color:var(--accent);color:var(--accent)}button.sim{background:rgba(88,166,255,.12);border-color:rgba(88,166,255,.4);color:var(--accent);margin-top:10px;width:100%}
+button.danger:hover{border-color:var(--red);color:var(--red)}
+.ev{border-bottom:1px solid var(--border);padding:14px 0;font-family:monospace;font-size:13px}.ev:last-child{border-bottom:none}
+.badge{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.b-crit{background:rgba(248,81,73,.2);color:var(--red)}.b-high{background:rgba(210,153,34,.2);color:var(--amber)}.b-low{background:rgba(88,166,255,.15);color:var(--accent)}
+.forensics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+pre{background:#090c10;padding:8px;border-radius:6px;overflow-x:auto;color:var(--amber);font-size:11px;margin:0;white-space:pre-wrap;word-break:break-all}
+</style><!-- NOBARA-PURPLE-THEME -->
+<style>
+:root {
+  --bg: #000000 !important;
+  --card: #0c0a10 !important;
+  --surface: #0c0a10 !important;
+  --border: #261a36 !important;
+  --text: #ffffff !important;
+  --muted: #b8b0c8 !important;
+  --accent: #6a0dad !important;
+  --accent-bright: #9333ea !important;
+  --glow: rgba(106, 13, 173, 0.45) !important;
+}
+html, body {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+.card, .panel, .box, .container-box, .traps, table, pre, .log-box {
+  background: #0c0a10 !important;
+  border-color: #261a36 !important;
+  color: #ffffff !important;
+}
+.card:hover {
+  border-color: #9333ea !important;
+  box-shadow: 0 0 18px rgba(106, 13, 173, 0.45) !important;
+}
+h1, h2, h3, .title {
+  color: #ffffff !important;
+}
+.port, .accent, a {
+  color: #a855f7 !important;
+}
+button, .btn, input[type="submit"] {
+  background: #6a0dad !important;
+  color: #ffffff !important;
+  border: 1px solid #9333ea !important;
+}
+button:hover, .btn:hover, input[type="submit"]:hover {
+  background: #9333ea !important;
+  box-shadow: 0 0 12px rgba(147, 51, 234, 0.5) !important;
+}
+button.danger {
+  background: #1a0b14 !important;
+  border-color: #f85149 !important;
+  color: #f85149 !important;
+}
+input, select, textarea {
+  background: #120e1a !important;
+  color: #ffffff !important;
+  border: 1px solid #261a36 !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #9333ea !important;
+  outline: none !important;
+}
+th {
+  background: #160f24 !important;
+  border-bottom: 2px solid #6a0dad !important;
+}
+td {
+  border-bottom: 1px solid #261a36 !important;
+}
+
+</style>
+</head><body><div class="wrap">
+<div class="top"><div><h1>DecoyNet // Active Deception & Threat Intelligence Lab</h1><div class="sub">Multi-port TCP honeypot with live payload fingerprinting, hex forensics & attack simulation</div></div>
+<div class="actions"><a href="/api/export/"><button>Export JSON Report</button></a><button class="danger" onclick="clearLog()">Clear Trap Log</button></div></div>{% csrf_token %}
+<div class="grid">
+<div class="card"><h3>Total Probes Trapped</h3><div class="stat" id="st-total" style="color:var(--accent)">0</div></div>
+<div class="card"><h3>High-Risk Brute Force</h3><div class="stat" id="st-high" style="color:var(--amber)">0</div></div>
+<div class="card"><h3>Critical Exploit Payloads</h3><div class="stat" id="st-crit" style="color:var(--red)">0</div></div>
+</div>
+<div class="grid">
+<div class="card"><h3>Trap 1: Fake OpenSSH (:2222)</h3><div style="font-size:12px;color:var(--muted)">Emulates Ubuntu OpenSSH banner & captures client strings.</div><div class="cmd">nc 127.0.0.1 2222</div><button class="sim" onclick="sim('ssh')">Simulate Scanner Banner Grab</button></div>
+<div class="card"><h3>Trap 2: Fake Telnet Router (:2323)</h3><div style="font-size:12px;color:var(--muted)">Prompts login/password & logs brute-force guesses.</div><div class="cmd">nc 127.0.0.1 2323</div><button class="sim" onclick="sim('telnet')">Simulate Mirai Brute-Force</button></div>
+<div class="card"><h3>Trap 3: Fake HTTP Admin (:8088)</h3><div style="font-size:12px;color:var(--muted)">Serves decoy portal & catches SQLi / POST credentials.</div><div class="cmd">curl -d "username=admin&password=123" 127.0.0.1:8088</div><button class="sim" onclick="sim('http')">Simulate SQL Injection Login</button></div>
+</div>
+<div class="card"><h3>Live Captured Intrusion Feed</h3><div id="feed" style="margin-top:10px;color:var(--muted)">Waiting for probes... Click any "Simulate" button above or probe from your terminal!</div></div>
+</div>
+<script>
+const csrf=()=>document.querySelector('[name=csrfmiddlewaretoken]').value;
+function sevClass(c){if(c.includes('CRITICAL'))return 'b-crit';if(c.includes('HIGH'))return 'b-high';return 'b-low';}
+async function poll(){
+const r=await fetch('/api/events/');const d=await r.json();
+document.getElementById('st-total').textContent=d.total;
+document.getElementById('st-high').textContent=d.high;
+document.getElementById('st-crit').textContent=d.critical;
+if(!d.events.length){document.getElementById('feed').innerHTML='Waiting for probes... Click any "Simulate" button above or probe from your terminal!';return;}
+document.getElementById('feed').innerHTML=d.events.map(e=>`<div class="ev">
+<div><span class="badge ${sevClass(e.creds)}">${e.service} :${e.port}</span> &nbsp; <b>${e.ip}:${e.sport}</b> &nbsp; <span style="color:var(--muted)">[${e.time}]</span> &nbsp; <b style="color:var(--green)">${e.creds.replace(/</g,'&lt;')}</b></div>
+${e.ascii?`<div class="forensics"><pre><b>ASCII PAYLOAD:</b>\n${e.ascii.replace(/</g,'&lt;')}</pre><pre><b>HEX DUMP:</b>\n${e.hex}</pre></div>`:''}
+<div style="font-size:11px;color:var(--muted);margin-top:6px">Firewall Block Rule: <code>sudo firewall-cmd --add-rich-rule='rule family="ipv4" source address="${e.ip}" reject'</code></div>
+</div>`).join('');
+}
+async function sim(kind){await fetch('/api/simulate/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({kind})});poll();}
+async function clearLog(){await fetch('/api/clear/',{method:'POST',headers:{'X-CSRFToken':csrf()}});poll();}
+setInterval(poll,1500);poll();
+</script></body></html>

@@ -1,0 +1,65 @@
+:root {
+  --bg: #000000 !important;
+  --card: #0c0a10 !important;
+  --surface: #0c0a10 !important;
+  --panel: #0c0a10 !important;
+  --border: #261a36 !important;
+  --text: #ffffff !important;
+  --muted: #b8b0c8 !important;
+  --accent: #6a0dad !important;
+  --accent-bright: #9333ea !important;
+  --glow: rgba(106, 13, 173, 0.45) !important;
+}
+html, body {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+.card, .panel, .box, .container, .container-box, .traps, table, pre, .log-box, .terminal, .output, nav, header {
+  background: #0c0a10 !important;
+  border-color: #261a36 !important;
+  color: #ffffff !important;
+}
+.card:hover, .panel:hover {
+  border-color: #9333ea !important;
+  box-shadow: 0 0 18px rgba(106, 13, 173, 0.45) !important;
+}
+h1, h2, h3, h4, .title, label {
+  color: #ffffff !important;
+}
+.port, .accent, a, .highlight {
+  color: #a855f7 !important;
+}
+button, .btn, input[type="submit"], input[type="button"] {
+  background: #6a0dad !important;
+  color: #ffffff !important;
+  border: 1px solid #9333ea !important;
+}
+button:hover, .btn:hover, input[type="submit"]:hover, input[type="button"]:hover {
+  background: #9333ea !important;
+  box-shadow: 0 0 12px rgba(147, 51, 234, 0.5) !important;
+}
+button.danger, .btn-danger {
+  background: #1a0b14 !important;
+  border-color: #f85149 !important;
+  color: #f85149 !important;
+}
+input, select, textarea {
+  background: #120e1a !important;
+  color: #ffffff !important;
+  border: 1px solid #261a36 !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #9333ea !important;
+  outline: none !important;
+}
+th {
+  background: #160f24 !important;
+  border-bottom: 2px solid #6a0dad !important;
+  color: #ffffff !important;
+}
+td {
+  border-bottom: 1px solid #261a36 !important;
+}
+tr:hover td {
+  background: #140e20 !important;
+}

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>NetLab — Interactive Networking Workbench</title>
+<style>
+:root{--bg:#000000;--card:#0c0a10;--card2:#1c2128;--border:#261a36;--text:#e6edf3;--muted:#8b949e;--accent:#9333ea;--green:#3fb950;--amber:#d29922;--purple:#bc8cff}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;margin:0;padding:24px}
+.wrap{max-width:1000px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+h1{margin:0;font-size:22px;color:var(--accent)}.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.tabs{display:flex;gap:8px;background:var(--card);padding:6px;border-radius:10px;border:1px solid var(--border)}
+.tab{background:transparent;color:var(--muted);border:none;padding:8px 14px;border-radius:7px;font-weight:600;cursor:pointer;font-size:13px}
+.tab.active{background:var(--accent);color:#000000}
+.panel{display:none}.panel.active{display:block}
+.bar{display:flex;gap:10px;margin-bottom:18px}
+input,select{background:var(--card);border:1px solid var(--border);color:var(--text);padding:11px 14px;border-radius:8px;font-family:monospace;font-size:14px}
+input{flex:1}button.go{background:var(--accent);color:#000000;border:none;padding:11px 20px;border-radius:8px;font-weight:700;cursor:pointer}
+button.go:disabled{opacity:.5}
+.flow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:18px;overflow-x:auto}
+.node{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;min-width:150px;text-align:center}
+.node b{display:block;font-size:13px;color:var(--accent)}.node span{font-family:monospace;font-size:12px;color:var(--muted)}
+.arrow{color:var(--green);font-family:monospace;font-weight:700;font-size:13px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+.card h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.metric{font-size:22px;font-weight:700;font-family:monospace;color:var(--green)}
+.explain{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid var(--border);font-family:monospace;font-size:13px}
+.row:last-child{border-bottom:none}.badge{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
+.lan{background:rgba(63,185,80,.15);color:var(--green)}.wan{background:rgba(88,166,255,.15);color:var(--accent)}.role{color:var(--muted);font-size:12px;margin-left:8px}
+.err{background:rgba(248,81,73,.15);border:1px solid #f85149;color:#ff7b72;padding:12px;border-radius:8px;margin-bottom:16px;display:none}
+.bits{display:flex;flex-wrap:wrap;gap:4px;font-family:monospace;margin:12px 0}.bit{padding:4px 6px;border-radius:4px;font-size:12px;font-weight:700}
+.bit-net{background:rgba(88,166,255,.2);color:var(--accent);border:1px solid rgba(88,166,255,.4)}
+.bit-host{background:rgba(63,185,80,.2);color:var(--green);border:1px solid rgba(63,185,80,.4)}
+.log{background:#090c10;border:1px solid var(--border);border-radius:8px;padding:12px;font-family:monospace;font-size:13px;line-height:1.6;color:var(--green)}
+</style><!-- NOBARA-PURPLE-THEME -->
+<style>
+:root {
+  --bg: #000000 !important;
+  --card: #0c0a10 !important;
+  --surface: #0c0a10 !important;
+  --border: #261a36 !important;
+  --text: #ffffff !important;
+  --muted: #b8b0c8 !important;
+  --accent: #6a0dad !important;
+  --accent-bright: #9333ea !important;
+  --glow: rgba(106, 13, 173, 0.45) !important;
+}
+html, body {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+.card, .panel, .box, .container-box, .traps, table, pre, .log-box {
+  background: #0c0a10 !important;
+  border-color: #261a36 !important;
+  color: #ffffff !important;
+}
+.card:hover {
+  border-color: #9333ea !important;
+  box-shadow: 0 0 18px rgba(106, 13, 173, 0.45) !important;
+}
+h1, h2, h3, .title {
+  color: #ffffff !important;
+}
+.port, .accent, a {
+  color: #a855f7 !important;
+}
+button, .btn, input[type="submit"] {
+  background: #6a0dad !important;
+  color: #ffffff !important;
+  border: 1px solid #9333ea !important;
+}
+button:hover, .btn:hover, input[type="submit"]:hover {
+  background: #9333ea !important;
+  box-shadow: 0 0 12px rgba(147, 51, 234, 0.5) !important;
+}
+button.danger {
+  background: #1a0b14 !important;
+  border-color: #f85149 !important;
+  color: #f85149 !important;
+}
+input, select, textarea {
+  background: #120e1a !important;
+  color: #ffffff !important;
+  border: 1px solid #261a36 !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #9333ea !important;
+  outline: none !important;
+}
+th {
+  background: #160f24 !important;
+  border-bottom: 2px solid #6a0dad !important;
+}
+td {
+  border-bottom: 1px solid #261a36 !important;
+}
+
+</style>
+</head><body><div class="wrap">
+<div class="top"><div><h1>NetLab // Interactive Networking Workbench</h1><div class="sub">Learn DNS, TCP/UDP sockets, TLS, routing hops, and IPv4 subnetting hands-on</div></div>
+<div class="tabs">
+<button class="tab active" onclick="switchTab('trace',this)">1. Route & Protocol Lab</button>
+<button class="tab" onclick="switchTab('sock',this)">2. TCP vs UDP Sockets</button>
+<button class="tab" onclick="switchTab('sub',this)">3. Subnet & Home LAN</button>
+</div></div>{% csrf_token %}
+
+<div id="tab-trace" class="panel active">
+<div class="bar"><input id="target" value="github.com" placeholder="Enter domain (github.com, cloudflare.com)" onkeydown="if(event.key==='Enter')runInspect()"><button class="go" id="btn-trace" onclick="runInspect()">Trace Journey</button></div>
+<div id="err-trace" class="err"></div>
+<div id="res-trace" style="display:none">
+<div class="flow" id="flow-diagram"></div>
+<div class="grid">
+<div class="card"><h3>Step 1: DNS Lookup (Layer 7 &rarr; 3)</h3><div class="metric" id="dns-time">--</div><div id="dns-ips" style="font-family:monospace;font-size:12px;margin-top:6px"></div><div class="explain">Converts the human domain name into an IPv4/IPv6 street address so routers know where to send packets.</div></div>
+<div class="card"><h3>Step 2: TCP Handshake (Layer 4)</h3><div class="metric" id="tcp-time">--</div><div style="font-family:monospace;font-size:12px;margin-top:6px">SYN &rarr; SYN-ACK &rarr; ACK</div><div class="explain">Establishes a guaranteed, ordered connection on Port 443 before any encrypted web data moves.</div></div>
+<div class="card"><h3>Step 3: TLS Encryption (Layer 6)</h3><div class="metric" id="tls-ver" style="font-size:18px">--</div><div id="tls-det" style="font-family:monospace;font-size:12px;margin-top:6px;color:var(--amber)"></div><div class="explain">Locks the connection with symmetric encryption and verifies the server's digital certificate.</div></div>
+</div>
+<div class="grid">
+<div class="card"><h3>Step 4: Router Hops Across the Internet (Layer 3 TTL)</h3><div id="hops"></div></div>
+<div class="card"><h3>Step 5: Raw HTTP Response Headers (Layer 7)</h3><div id="http-status" style="font-family:monospace;color:var(--purple);font-weight:700;margin-bottom:8px"></div><div id="http-headers"></div></div>
+</div></div></div>
+<div id="tab-sock" class="panel">
+<div class="card" style="margin-bottom:16px"><h3>Live Socket Packet Crafter</h3>
+<div class="explain" style="margin-bottom:12px">Send real bytes through Python's <code>socket</code> module to compare <b>TCP</b> (3-way handshake + acknowledgments) against <b>UDP</b> (instant connectionless datagrams).</div>
+<div class="bar" style="margin-bottom:0">
+<select id="sock-proto"><option value="TCP">TCP (Reliable Stream)</option><option value="UDP">UDP (Connectionless Datagram)</option></select>
+<input id="sock-msg" value="PING_FROM_NETLAB" placeholder="Type payload message...">
+<button class="go" onclick="runSocket()">Fire Packet</button>
+</div></div>
+<div id="res-sock" style="display:none" class="grid">
+<div class="card"><h3>Wire Payload (Hexadecimal Bytes)</h3><div class="metric" id="sock-bytes" style="font-size:18px">--</div><div class="log" id="sock-hex" style="margin-top:10px;color:var(--amber);word-break:break-all"></div><div class="explain">Network cards transmit raw binary/hex bytes—not Python strings.</div></div>
+<div class="card"><h3>Socket Lifecycle Events</h3><div class="log" id="sock-events"></div></div>
+</div></div>
+
+<div id="tab-sub" class="panel">
+<div class="card" style="margin-bottom:16px"><h3>Interactive IPv4 CIDR & Bitmask Lab</h3>
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+<span>Subnet Mask: <b id="cidr-label" style="color:var(--accent);font-family:monospace">/24 (255.255.255.0)</b></span>
+<input type="range" id="cidr-slider" min="16" max="30" value="24" oninput="updateSubnet()" style="flex:1">
+<button class="go" onclick="scanLan()">Scan My Home LAN</button>
+</div>
+<div class="bits" id="bit-grid"></div>
+<div id="subnet-stats" style="font-family:monospace;font-size:13px;color:var(--muted)"></div>
+</div>
+<div class="card"><h3>Active Devices Seen on Your Local Network (ARP / Neighbor Table)</h3><div id="lan-list"><div class="explain">Click "Scan My Home LAN" to inspect your machine's IP and known Wi-Fi neighbors.</div></div></div>
+</div>
+</div>
+
+<script>
+const csrf=()=>document.querySelector('[name=csrfmiddlewaretoken]').value;
+function switchTab(id,el){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById('tab-'+id).classList.add('active');el.classList.add('active');if(id==='sub')updateSubnet();}
+
+async function runInspect(){
+const btn=document.getElementById('btn-trace'),err=document.getElementById('err-trace'),res=document.getElementById('res-trace');
+btn.disabled=true;btn.textContent='Tracing...';err.style.display='none';
+try{
+const r=await fetch('/api/inspect/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({target:document.getElementById('target').value})});
+const d=await r.json();if(!r.ok)throw new Error(d.error||'Failed');
+const gw=d.hops.find(h=>h.is_local)?.ip||'192.168.x.1';
+document.getElementById('flow-diagram').innerHTML=`<div class="node"><b>Your Nobara PC</b><span>Local Client</span></div><div class="arrow">-- LAN --&gt;</div><div class="node"><b>Home Router</b><span>${gw}</span></div><div class="arrow">-- ${d.hops.length} Hops --&gt;</div><div class="node"><b>${d.host}</b><span>${d.primary_ip}:443</span></div>`;
+document.getElementById('dns-time').textContent=d.dns_ms+' ms';document.getElementById('dns-ips').textContent='Resolved IPs: '+d.all_ips.join(', ');
+document.getElementById('tcp-time').textContent=d.tcp_ms!==null?d.tcp_ms+' ms':'Timeout';
+document.getElementById('tls-ver').textContent=d.tls.error?'Unavailable':d.tls.version;
+document.getElementById('tls-det').textContent=d.tls.error||`${d.tls.cipher} | CA: ${d.tls.issuer}`;
+document.getElementById('hops').innerHTML=d.hops.map(h=>`<div class="row"><span><b>#${h.hop}</b> ${h.ip}<span class="role">${h.role}</span></span><span><span class="badge ${h.is_local?'lan':'wan'}">${h.is_local?'LAN':'WAN'}</span> ${h.rtt}</span></div>`).join('');
+document.getElementById('http-status').textContent='HTTP Status: '+d.http.status;
+document.getElementById('http-headers').innerHTML=Object.entries(d.http.headers).map(([k,v])=>`<div class="row"><span style="color:var(--accent)">${k}</span><span style="max-width:60%;overflow:hidden;text-overflow:ellipsis">${v}</span></div>`).join('');
+res.style.display='block';
+}catch(e){err.textContent=e.message;err.style.display='block'}finally{btn.disabled=false;btn.textContent='Trace Journey'}
+}
+
+async function runSocket(){
+const r=await fetch('/api/socket-lab/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({proto:document.getElementById('sock-proto').value,message:document.getElementById('sock-msg').value})});
+const d=await r.json();
+document.getElementById('sock-bytes').textContent=`${d.proto} Payload: ${d.bytes} Bytes`;
+document.getElementById('sock-hex').textContent=d.hex;
+document.getElementById('sock-events').innerHTML=d.events.map(e=>`<div>${e}</div>`).join('');
+document.getElementById('res-sock').style.display='grid';
+}
+
+let baseIp='192.168.50.146';
+function updateSubnet(){
+const cidr=parseInt(document.getElementById('cidr-slider').value);
+const mask=(0xFFFFFFFF<<(32-cidr))>>>0;
+const maskStr=[24,16,8,0].map(s=>(mask>>>s)&255).join('.');
+const hosts=Math.pow(2,32-cidr)-2;
+document.getElementById('cidr-label').textContent=`/${cidr} (${maskStr})`;
+document.getElementById('subnet-stats').textContent=`Network Bits: ${cidr} (Blue) | Host Bits: ${32-cidr} (Green) | Max Usable Devices: ${hosts.toLocaleString()}`;
+const parts=baseIp.split('.').map(Number);
+const ipInt=((parts[0]<<24)|(parts[1]<<16)|(parts[2]<<8)|parts[3])>>>0;
+let html='';
+for(let i=31;i>=0;i--){
+const bit=(ipInt>>>i)&1,isNet=(31-i)<cidr;
+html+=`<span class="bit ${isNet?'bit-net':'bit-host'}">${bit}</span>`;
+if(i>0&&i%8===0)html+='<span style="align-self:center;color:var(--muted)">.</span>';
+}
+document.getElementById('bit-grid').innerHTML=html;
+}
+
+async function scanLan(){
+const r=await fetch('/api/lan-scan/');const d=await r.json();
+if(d.local_ip){baseIp=d.local_ip;document.getElementById('cidr-slider').value=d.cidr;updateSubnet();}
+document.getElementById('lan-list').innerHTML=d.devices.map(dev=>`<div class="row"><span><b>${dev.ip}</b> &nbsp; <span style="color:var(--muted)">${dev.mac}</span></span><span class="badge ${dev.state==='SELF'?'lan':'wan'}">${dev.state}</span></div>`).join('');
+}
+</script></body></html>

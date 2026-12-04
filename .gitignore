@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.bak
+*.bak*
+*.sqlite3
+*.db
+.env
+secrets.env
+dist/
+*.tar.gz

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetSniffer</title>
+    <style>
+        :root { --bg:#0a0a0f; --surface:#12121a; --surface-hover:#1a1a26; --border:#1e1e2e; --text:#e0e0e8; --muted:#6b6b80; --accent:#00ff88; --danger:#ff4d6d; --warn:#ffb703; --tcp:#ff6b6b; --udp:#4ecdc4; --icmp:#ffe66d; --other:#a78bfa; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+        .layout { display:grid; grid-template-columns:250px 1fr; min-height:100vh; }
+        .sidebar { background:var(--surface); border-right:1px solid var(--border); padding:20px 0; display:flex; flex-direction:column; }
+        .sidebar-brand { padding:0 20px 16px; border-bottom:1px solid var(--border); margin-bottom:12px; }
+        .sidebar-brand h1 { font-size:18px; color:var(--accent); display:flex; align-items:center; gap:8px; }
+        .dot { width:9px; height:9px; background:var(--accent); border-radius:50%; display:inline-block; }
+        .dot.paused { background:var(--warn); }
+        .sidebar-section { padding:8px 16px; margin-bottom:6px; }
+        .sec-title { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px; }
+        .stat-row { display:flex; justify-content:space-between; padding:5px 4px; font-size:12px; }
+        .val { font-family:monospace; font-weight:700; }
+        select.iface-select { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--border); padding:8px; border-radius:8px; font-family:monospace; font-size:12px; }
+        .main { padding:20px 26px; overflow-y:auto; }
+        .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px; }
+        .actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+        .badge { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; background:rgba(0,255,136,0.1); border:1px solid rgba(0,255,136,0.2); border-radius:20px; font-size:12px; color:var(--accent); }
+        .badge.paused { background:rgba(255,183,3,0.1); border-color:rgba(255,183,3,0.3); color:var(--warn); }
+        .btn { padding:7px 12px; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:8px; font-size:12px; cursor:pointer; text-decoration:none; }
+        .btn:hover { border-color:var(--accent); }
+        .btn.ai { background:rgba(167,139,250,0.15); border-color:rgba(167,139,250,0.4); color:var(--other); font-weight:600; }
+        .btn.danger:hover { border-color:var(--danger); color:var(--danger); }
+        .alert-banner { display:none; background:rgba(255,77,109,0.12); border:1px solid rgba(255,77,109,0.35); color:var(--danger); padding:10px 14px; border-radius:10px; font-size:12px; margin-bottom:14px; font-weight:600; }
+        .ai-box { display:none; background:var(--surface); border:1px solid rgba(167,139,250,0.4); border-radius:12px; padding:14px 18px; margin-bottom:16px; font-size:13px; line-height:1.5; white-space:pre-wrap; }
+        .spark-wrap { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 16px; margin-bottom:14px; }
+        canvas { width:100%; height:54px; display:block; }
+        .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:16px; }
+        .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+        .rank-row { display:flex; justify-content:space-between; font-family:monospace; font-size:11px; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.03); gap:8px; }
+        .rank-row span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .filter-bar { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+        .search-input { flex:1; min-width:200px; background:var(--surface); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:8px; font-family:monospace; font-size:12px; }
+        .pill { padding:7px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted); font-size:12px; cursor:pointer; }
+        .pill.active { border-color:var(--accent); color:var(--accent); }
+        .table-wrap { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; }
+        th { background:var(--surface-hover); padding:10px 12px; text-align:left; font-size:11px; color:var(--muted); text-transform:uppercase; }
+        td { padding:8px 12px; font-size:12px; font-family:monospace; border-top:1px solid var(--border); cursor:pointer; }
+        tbody tr:hover { background:var(--surface-hover); }
+        .pbadge { padding:2px 7px; border-radius:4px; font-size:11px; font-weight:700; }
+        .proto-TCP { background:rgba(255,107,107,0.15); color:var(--tcp); }
+        .proto-UDP { background:rgba(78,205,196,0.15); color:var(--udp); }
+        .proto-ICMP { background:rgba(255,230,109,0.15); color:var(--icmp); }
+        .proto-other { background:rgba(167,139,250,0.15); color:var(--other); }
+        .proc-tag { background:rgba(78,205,196,0.12); color:var(--udp); padding:2px 6px; border-radius:4px; font-size:11px; }
+        .warn-tag { background:rgba(255,77,109,0.18); color:var(--danger); padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; }
+        .drawer { position:fixed; top:0; right:-440px; width:420px; max-width:95vw; height:100vh; background:var(--surface); border-left:1px solid var(--border); padding:20px; transition:right 0.25s; z-index:99; overflow-y:auto; box-shadow:-8px 0 30px rgba(0,0,0,0.6); }
+        .drawer.open { right:0; }
+        .hex-box { background:var(--bg); border:1px solid var(--border); padding:10px; border-radius:8px; font-family:monospace; font-size:11px; color:var(--accent); white-space:pre-wrap; word-break:break-all; margin-top:10px; line-height:1.4; }
+        @media (max-width:850px) { .layout { grid-template-columns:1fr; } .sidebar { display:none; } }
+    </style>
+<!-- NOBARA-PURPLE-THEME -->
+<style>
+:root {
+  --bg: #000000 !important;
+  --card: #0c0a10 !important;
+  --surface: #0c0a10 !important;
+  --border: #261a36 !important;
+  --text: #ffffff !important;
+  --muted: #b8b0c8 !important;
+  --accent: #6a0dad !important;
+  --accent-bright: #9333ea !important;
+  --glow: rgba(106, 13, 173, 0.45) !important;
+}
+html, body {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+.card, .panel, .box, .container-box, .traps, table, pre, .log-box {
+  background: #0c0a10 !important;
+  border-color: #261a36 !important;
+  color: #ffffff !important;
+}
+.card:hover {
+  border-color: #9333ea !important;
+  box-shadow: 0 0 18px rgba(106, 13, 173, 0.45) !important;
+}
+h1, h2, h3, .title {
+  color: #ffffff !important;
+}
+.port, .accent, a {
+  color: #a855f7 !important;
+}
+button, .btn, input[type="submit"] {
+  background: #6a0dad !important;
+  color: #ffffff !important;
+  border: 1px solid #9333ea !important;
+}
+button:hover, .btn:hover, input[type="submit"]:hover {
+  background: #9333ea !important;
+  box-shadow: 0 0 12px rgba(147, 51, 234, 0.5) !important;
+}
+button.danger {
+  background: #1a0b14 !important;
+  border-color: #f85149 !important;
+  color: #f85149 !important;
+}
+input, select, textarea {
+  background: #120e1a !important;
+  color: #ffffff !important;
+  border: 1px solid #261a36 !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #9333ea !important;
+  outline: none !important;
+}
+th {
+  background: #160f24 !important;
+  border-bottom: 2px solid #6a0dad !important;
+}
+td {
+  border-bottom: 1px solid #261a36 !important;
+}
+
+</style>
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="sidebar-brand"><h1><span class="dot" id="brand-dot"></span> NetSniffer</h1><p style="font-size:11px;color:var(--muted);margin-top:4px;">AI + Process + Hex Inspector</p></div>
+            <div class="sidebar-section">
+                <div class="sec-title">Live Rate & Volume</div>
+                <div class="stat-row"><span style="color:var(--muted)">Throughput</span><span class="val" style="color:var(--accent)" id="stat-bps">0 B/s</span></div>
+                <div class="stat-row"><span style="color:var(--muted)">Packet Rate</span><span class="val" style="color:var(--accent)" id="stat-pps">0 /s</span></div>
+                <div class="stat-row"><span style="color:var(--muted)">Buffered</span><span class="val" id="stat-total">—</span></div>
+                <div class="stat-row"><span style="color:var(--muted)">Total Data</span><span class="val" id="stat-bytes">0 KB</span></div>
+            </div>
+            <div class="sidebar-section">
+                <div class="sec-title">Protocols</div>
+                <div class="stat-row"><span style="color:var(--muted)">TCP</span><span class="val" style="color:var(--tcp)" id="stat-tcp">0</span></div>
+                <div class="stat-row"><span style="color:var(--muted)">UDP</span><span class="val" style="color:var(--udp)" id="stat-udp">0</span></div>
+                <div class="stat-row"><span style="color:var(--muted)">ICMP</span><span class="val" style="color:var(--icmp)" id="stat-icmp">0</span></div>
+            </div>
+            <div class="sidebar-section">
+                <div class="sec-title">Interface</div>
+                <select id="iface-select" class="iface-select" onchange="sendControl('set_iface', this.value)">
+                    <option value="wlp8s0">wlp8s0 (Wi-Fi)</option>
+                    <option value="lo">lo (Loopback)</option>
+                    <option value="enp7s0">enp7s0 (Ethernet)</option>
+                </select>
+            </div>
+        </aside>
+        <main class="main">
+            <div class="header">
+                <h2>Live Packet, Process & AI Inspector</h2>
+                <div class="actions">
+                    <span class="badge" id="status-badge"><span class="dot"></span> <span id="status-text">Capturing</span></span>
+                    <button class="btn ai" id="ai-btn" onclick="runAiAudit()">AI Analyze</button>
+                    <a href="/api/export/" class="btn">Export .pcap</a>
+                    <button class="btn" id="pause-btn" onclick="sendControl('toggle_pause')">Pause</button>
+                    <button class="btn danger" onclick="sendControl('clear')">Clear</button>
+                </div>
+            </div>
+            <div id="alert-card" style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="sec-title" style="margin:0;color:var(--danger);">Persistent High-Signal Alerts (<span id="alert-count">0</span>)</span>
+                    <button class="btn danger" style="padding:4px 9px;font-size:11px;" onclick="sendControl('clear_alerts')">Clear Alerts</button>
+                </div>
+                <div id="alert-list" style="max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px;"></div>
+            </div>
+            <div class="ai-box" id="ai-box"></div>
+            <div class="spark-wrap">
+                <div class="sec-title" style="margin-bottom:4px;">Throughput History (Last 60s)</div>
+                <canvas id="sparkline" width="800" height="54"></canvas>
+            </div>
+            <div class="grid">
+                <div class="card"><div class="sec-title">Top Apps (By Bandwidth)</div><div id="top-procs"></div></div>
+                <div class="card"><div class="sec-title">Top Domains (DNS / TLS / HTTP)</div><div id="top-domains"></div></div>
+                <div class="card"><div class="sec-title">Top IPs (By Bandwidth)</div><div id="top-talkers"></div></div>
+            </div>
+            <div class="filter-bar">
+                <input type="text" id="search-input" class="search-input" placeholder="Search app, domain, IP, port, or 'cleartext'... (Click any row for Hex Dump)" oninput="fetchPackets()">
+                <button class="pill active" onclick="setProto('ALL', this)">ALL</button>
+                <button class="pill" onclick="setProto('TCP', this)">TCP</button>
+                <button class="pill" onclick="setProto('UDP', this)">UDP</button>
+                <button class="pill" onclick="setProto('ICMP', this)">ICMP</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Time</th><th>App</th><th>Proto</th><th>Source</th><th>Destination</th><th>Domain / Info</th><th>Size</th></tr></thead>
+                    <tbody id="packet-tbody"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+    <div class="drawer" id="pkt-drawer">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <strong style="color:var(--accent);font-size:15px;">Packet Deep Inspector</strong>
+            <button class="btn danger" onclick="document.getElementById('pkt-drawer').classList.remove('open')">Close</button>
+        </div>
+        <div id="drawer-meta" style="font-family:monospace;font-size:12px;line-height:1.6;"></div>
+        <div class="sec-title" style="margin-top:16px;">Payload Hex + ASCII Dump (First 256B)</div>
+        <div class="hex-box" id="drawer-hex">No payload data</div>
+    </div>
+    <script>
+        let currentProto = 'ALL', lastPackets = [], bpsHistory = Array(40).fill(0);
+        const fmt = b => b < 1024 ? b + ' B' : b < 1048576 ? (b/1024).toFixed(1) + ' KB' : (b/1048576).toFixed(2) + ' MB';
+
+        function drawSparkline() {
+            const c = document.getElementById('sparkline'), ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, c.width, c.height);
+            const max = Math.max(1024, ...bpsHistory);
+            ctx.strokeStyle = '#00ff88'; ctx.lineWidth = 2; ctx.beginPath();
+            bpsHistory.forEach((v, i) => {
+                const x = (i / (bpsHistory.length - 1)) * c.width;
+                const y = c.height - ((v / max) * (c.height - 8)) - 4;
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+        }
+
+        function setProto(p, el) {
+            currentProto = p;
+            document.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+            el.classList.add('active'); fetchPackets();
+        }
+        async function sendControl(action, iface = null) {
+            await fetch('/api/control/', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action, iface}) });
+            fetchStats(); fetchPackets();
+        }
+        async function runAiAudit() {
+            const btn = document.getElementById('ai-btn'), box = document.getElementById('ai-box');
+            btn.textContent = 'Analyzing...'; box.style.display = 'block';
+            box.textContent = 'Querying local Ollama model on 127.0.0.1:11434...';
+            try {
+                const d = await (await fetch('/api/ai-analyze/', { method:'POST' })).json();
+                box.textContent = (d.model ? `[Ollama • ${d.model}]\n\n` : '') + d.analysis;
+            } catch (e) { box.textContent = 'AI request failed.'; }
+            btn.textContent = 'AI Analyze';
+        }
+        function inspectPacket(idx) {
+            const p = lastPackets[idx]; if (!p) return;
+            document.getElementById('drawer-meta').innerHTML = `
+                <div><b>App:</b> ${p.proc || 'Unknown'}</div>
+                <div><b>Protocol:</b> ${p.proto_name} (TTL: ${p.ttl || '—'})</div>
+                <div><b>Source:</b> ${p.src}${p.sport ? ':'+p.sport : ''}</div>
+                <div><b>Destination:</b> ${p.dst}${p.dport ? ':'+p.dport : ''}</div>
+                ${p.flags ? `<div><b>TCP Flags:</b> ${p.flags} | <b>Win:</b> ${p.win || 0}</div>` : ''}
+                ${p.seq ? `<div><b>Seq:</b> ${p.seq} | <b>Ack:</b> ${p.ack}</div>` : ''}
+                ${p.info ? `<div><b>Info:</b> <span style="color:var(--accent)">${p.info}</span></div>` : ''}
+            `;
+            if (!p.hex) {
+                document.getElementById('drawer-hex').textContent = '(Empty payload / header-only packet)';
+            } else {
+                const bytes = p.hex.match(/.{1,2}/g) || [], lines = [];
+                for (let i = 0; i < bytes.length; i += 16) {
+                    const chunk = bytes.slice(i, i + 16);
+                    const hexStr = chunk.join(' ').padEnd(48, ' ');
+                    const ascStr = chunk.map(b => { const c = parseInt(b, 16); return (c >= 32 && c <= 126) ? String.fromCharCode(c) : '.'; }).join('');
+                    lines.push(`${i.toString(16).padStart(4,'0')}  ${hexStr}  ${ascStr}`);
+                }
+                document.getElementById('drawer-hex').textContent = lines.join('\n');
+            }
+            document.getElementById('pkt-drawer').classList.add('open');
+        }
+        async function fetchStats() {
+            const d = await (await fetch('/api/stats/')).json();
+            bpsHistory.push(d.bps || 0); bpsHistory.shift(); drawSparkline();
+            document.getElementById('stat-bps').textContent = fmt(d.bps || 0) + '/s';
+            document.getElementById('stat-pps').textContent = (d.pps || 0) + ' /s';
+            document.getElementById('stat-total').textContent = d.total;
+            document.getElementById('stat-bytes').textContent = fmt(d.total_bytes || 0);
+            document.getElementById('stat-tcp').textContent = d.protocols.TCP || 0;
+            document.getElementById('stat-udp').textContent = d.protocols.UDP || 0;
+            document.getElementById('stat-icmp').textContent = d.protocols.ICMP || 0;
+            document.getElementById('iface-select').value = d.iface;
+            document.getElementById('status-text').textContent = d.paused ? 'Paused' : `Capturing (${d.iface})`;
+            document.getElementById('pause-btn').textContent = d.paused ? 'Resume' : 'Pause';
+            document.getElementById('status-badge').classList.toggle('paused', d.paused);
+            document.getElementById('brand-dot').classList.toggle('paused', d.paused);
+
+            const alerts = d.alerts || [];
+            document.getElementById('alert-count').textContent = d.alert_total || 0;
+            document.getElementById('alert-card').style.borderColor = alerts.length ? 'rgba(255,77,109,0.5)' : 'var(--border)';
+            document.getElementById('alert-list').innerHTML = alerts.length
+                ? alerts.map(a => `<div style="display:flex;justify-content:space-between;background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);padding:6px 10px;border-radius:6px;font-family:monospace;font-size:11px;"><span><b>[${a.severity}] ${a.title}:</b> ${a.detail} ${a.proc ? '('+a.proc+')' : ''}</span><span style="color:var(--muted)">${new Date(a.time*1000).toLocaleTimeString()}</span></div>`).join('')
+                : '<span style="font-size:11px;color:var(--muted);">No high-signal security alerts logged (HTTP POST/Auth, FTP/Telnet, Port Scans).</span>';
+
+            document.getElementById('top-procs').innerHTML = (d.top_procs||[]).map(x => `<div class="rank-row"><span>${x.proc}</span><span style="color:var(--udp)">${fmt(x.bytes)}</span></div>`).join('') || '<span style="font-size:11px;color:var(--muted)">No local apps matched</span>';
+            document.getElementById('top-domains').innerHTML = (d.top_domains||[]).map(x => `<div class="rank-row"><span>${x.domain}</span><span style="color:var(--accent)">${x.count}</span></div>`).join('') || '<span style="font-size:11px;color:var(--muted)">Waiting for DNS/HTTPS...</span>';
+            document.getElementById('top-talkers').innerHTML = d.top_talkers.map(x => `<div class="rank-row"><span>${x.ip}</span><span style="color:var(--accent)">${fmt(x.bytes)}</span></div>`).join('');
+        }
+        async function fetchPackets() {
+            const q = encodeURIComponent(document.getElementById('search-input').value);
+            lastPackets = await (await fetch(`/api/packets/?limit=45&proto=${currentProto}&q=${q}`)).json();
+            document.getElementById('packet-tbody').innerHTML = lastPackets.map((p, idx) => `<tr onclick="inspectPacket(${idx})">
+                <td style="color:var(--muted)">${new Date(p.time*1000).toLocaleTimeString()}</td>
+                <td>${p.proc ? `<span class="proc-tag">${p.proc}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
+                <td><span class="pbadge proto-${['TCP','UDP','ICMP'].includes(p.proto_name)?p.proto_name:'other'}">${p.proto_name}</span></td>
+                <td>${p.sport ? p.src+':'+p.sport : p.src}</td>
+                <td>${p.dport ? p.dst+':'+p.dport : p.dst}</td>
+                <td style="color:var(--accent)">${p.alert ? `<span class="warn-tag">${p.alert}</span> ` : ''}${p.info || (p.flags ? 'Flags: '+p.flags : '—')}</td>
+                <td style="color:var(--muted)">${p.length} B</td>
+            </tr>`).join('');
+        }
+        async function loop() { await Promise.all([fetchStats(), fetchPackets()]); setTimeout(loop, 2000); }
+        loop();
+    </script>
+</body>
+</html>
