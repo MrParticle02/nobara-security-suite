@@ -96,6 +96,20 @@ def monitor_and_guard_loop():
             except Exception:
                 pass
 
+def get_security_assessment(apps_online, traps_open):
+    alerts = 0
+    cli = shutil.which("redis-cli") or shutil.which("valkey-cli")
+    if cli:
+        try:
+            alerts = int(subprocess.check_output([cli, "--raw", "LLEN", "sniffer:alerts"], text=True, stderr=subprocess.DEVNULL, timeout=1).strip() or 0)
+        except Exception:
+            pass
+    if alerts > 0:
+        return {"level": "danger", "label": f"● {alerts} ALERT{'S' if alerts != 1 else ''}"}
+    if apps_online >= 4 or any(traps_open.values()):
+        return {"level": "ok", "label": "● SECURE"}
+    return {"level": "warn", "label": "● STANDBY"}
+
 def get_sys_health():
     ip, iface = "127.0.0.1", "lo"
     try:
@@ -134,7 +148,8 @@ class HubHandler(http.server.BaseHTTPRequestHandler):
         if self.path == "/api/status":
             status = [{**{k: v for k, v in a.items() if k != "unit"}, "online": port_open(a["port"])} for a in APPS]
             traps = {p: port_open(p) for p in (2222, 2323, 8088)}
-            body = json.dumps({"apps": status, "traps": traps, "health": get_sys_health()}).encode()
+            online_cnt = sum(1 for s in status if s["online"])
+            body = json.dumps({"apps": status, "traps": traps, "health": get_sys_health(), "assessment": get_security_assessment(online_cnt, traps)}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()

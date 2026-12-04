@@ -77,6 +77,7 @@
     <div class="health-item">Local IP: <strong id="h-ip">--</strong></div>
     <div class="health-item">CPU Load: <strong id="h-cpu">--</strong></div>
     <div class="health-item">Memory: <strong id="h-ram">--</strong></div>
+    <div class="health-item">Posture: <span id="h-posture" class="badge on">--</span></div>
   </div>
 
   <div class="grid" id="grid"></div>
@@ -109,6 +110,11 @@ async function refresh() {
       document.getElementById("h-ip").textContent = data.health.ip;
       document.getElementById("h-cpu").textContent = data.health.cpu;
       document.getElementById("h-ram").textContent = data.health.ram;
+      if (data.assessment) {
+        const p = document.getElementById("h-posture");
+        p.textContent = data.assessment.label;
+        p.className = "badge " + (data.assessment.level === "danger" ? "off" : "on");
+      }
     }
 
     const grid = document.getElementById("grid");
