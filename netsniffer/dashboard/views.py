@@ -1,3 +1,4 @@
+import psutil
 import json, tempfile, os, time, urllib.request
 from collections import Counter
 from rest_framework.views import APIView
@@ -65,7 +66,8 @@ class StatsView(APIView):
             "alerts": alerts,
             "alert_total": r.llen("sniffer:alerts"),
             "paused": r.get("sniffer:paused") == "1",
-            "iface": r.get("sniffer:iface") or "wlp8s0",
+            "iface": r.get("sniffer:iface") or next((i for i in psutil.net_if_addrs() if i != "lo"), "lo"),
+            "interfaces": list(psutil.net_if_addrs().keys()),
         })
 
 class ControlView(APIView):
@@ -78,8 +80,8 @@ class ControlView(APIView):
         elif action == "clear_alerts":
             r.delete("sniffer:alerts")
         elif action == "set_iface":
-            iface = request.data.get("iface", "wlp8s0").strip()
-            if iface in ["wlp8s0", "lo", "enp7s0"]: r.set("sniffer:iface", iface)
+            iface = request.data.get("iface", "").strip()
+            if iface in psutil.net_if_addrs(): r.set("sniffer:iface", iface)
         return Response({"status": "ok"})
 
 class ExportPcapView(APIView):

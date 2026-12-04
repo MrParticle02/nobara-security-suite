@@ -271,7 +271,18 @@ td {
             document.getElementById('stat-tcp').textContent = d.protocols.TCP || 0;
             document.getElementById('stat-udp').textContent = d.protocols.UDP || 0;
             document.getElementById('stat-icmp').textContent = d.protocols.ICMP || 0;
-            document.getElementById('iface-select').value = d.iface;
+            const sel = document.getElementById('iface-select');
+            if (d.interfaces && Array.isArray(d.interfaces)) {
+                const cur = d.interfaces.join(',');
+                if (sel.dataset.ifaces !== cur) {
+                    sel.dataset.ifaces = cur;
+                    sel.innerHTML = d.interfaces.map(i => {
+                        const tag = i === 'lo' ? 'Loopback' : (i.startsWith('wl') ? 'Wi-Fi' : (i.startsWith('en') || i.startsWith('eth') ? 'Ethernet' : 'Interface'));
+                        return `<option value="${i}">${i} (${tag})</option>`;
+                    }).join('');
+                }
+            }
+            sel.value = d.iface;
             document.getElementById('status-text').textContent = d.paused ? 'Paused' : `Capturing (${d.iface})`;
             document.getElementById('pause-btn').textContent = d.paused ? 'Resume' : 'Pause';
             document.getElementById('status-badge').classList.toggle('paused', d.paused);
