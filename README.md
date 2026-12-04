@@ -2,6 +2,9 @@
 
 A unified local Linux security command center combining real-time packet inspection, encrypted credential storage, protocol labs, multi-port honeypots, LAN device auditing, and authentication log monitoring.
 
+
+![Nobara Security Suite Master Hub](assets/master-hub.png)
+
 ## Included Modules
 * **Master Hub (`:8080`)** — Unified control plane with live system health metrics, systemd service controls, desktop threat notifications, and threat-aware memory management.
 * **NetSniffer (`:8000`)** — Real-time Scapy & Redis packet sniffer, protocol analyzer, and local Ollama AI threat summarizer.
