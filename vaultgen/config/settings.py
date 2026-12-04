@@ -1,3 +1,4 @@
+import os, secrets
 """
 Django settings for config project.
 
@@ -20,7 +21,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-w699s66&b4k*ne4fi9!@v5s(ce*p#i31v+9q8hiufd_$#o3&4a'
+SECRET_KEY = os.environ.get("VAULTGEN_SECRET_KEY") or os.environ.get("SECRET_KEY") or secrets.token_urlsafe(50)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
