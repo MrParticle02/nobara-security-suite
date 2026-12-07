@@ -1,5 +1,5 @@
 Name:           nobara-security-suite
-Version:        1.1.0
+Version:        1.3.0
 Release:        1%{?dist}
 Summary:        Unified local Linux security command center
 License:        MIT

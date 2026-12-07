@@ -27,8 +27,8 @@ Monitor your home network traffic, catch rogue LAN/IoT devices, trap unauthorize
 
 ## Quick Install
 ```bash
-tar -xzf nobara-security-suite-v1.2.0.tar.gz
-cd nobara-security-suite-v1.2.0
+tar -xzf nobara-security-suite-v1.3.0.tar.gz
+cd nobara-security-suite-v1.3.0
 ./install.sh
 ```
 Once installed, open **Nobara Security Suite** from your desktop application menu or visit `http://127.0.0.1:8080`.

@@ -1,6 +1,6 @@
 # Maintainer: MrParticle02
 pkgname=nobara-security-suite
-pkgver=1.1.0
+pkgver=1.3.0
 pkgrel=1
 pkgdesc="Unified local Linux security command center with packet inspection, encrypted vault, protocol labs, honeypots & log sentinel"
 arch=('any')

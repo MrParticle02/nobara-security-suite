@@ -136,6 +136,7 @@ td{padding:11px;border-bottom:1px solid #261a36;font-size:13px}
 <div class="gw"><div class="gw-hdr"><strong style="color:#e9d5ff">Home Gateway / Router Security Check</strong><span id="gw-pill" class="pill ok">Checking...</span></div><div id="gw-meta" style="font-size:12px;color:#b8b0c8">Probing default gateway...</div><ul id="gw-findings" style="margin:8px 0 0;padding-left:18px;font-size:13px"></ul></div>
 <table><thead><tr><th>IP</th><th>Hostname</th><th>MAC</th><th>Open Ports</th></tr></thead><tbody id="rows"></tbody></table></div>
 <script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function run(){
   const b=document.getElementById("btn");b.disabled=true;b.textContent="Scanning...";
   const d=await(await fetch("/api/scan")).json();
@@ -145,7 +146,7 @@ async function run(){
   pill.textContent=gw.status==="danger"?"Action Needed":(gw.status==="warn"?"Review Recommended":"Healthy");
   document.getElementById("gw-meta").innerHTML=`Router IP: <strong style="color:#c084fc">${gw.ip}</strong> | MAC: <code>${gw.mac}</code> | UPnP: <strong>${gw.upnp?"Active":"Disabled"}</strong> | Ports: ${gw.ports.map(p=>`<span class="badge">:${p.port} ${p.svc}</span>`).join("")||"None exposed"}`;
   document.getElementById("gw-findings").innerHTML=gw.findings.map(f=>`<li style="color:${f.level==="danger"?"#fca5a5":(f.level==="warn"?"#fcd34d":"#6ee7b7")}">${f.text}</li>`).join("");
-  document.getElementById("rows").innerHTML=d.hosts.map(h=>`<tr><td style="color:#c084fc;font-family:monospace;font-weight:700">${h.ip}</td><td>${h.name}</td><td style="font-family:monospace;color:#b8b0c8">${h.mac}</td><td>${h.ports.map(p=>`<span class="badge">:${p.port} ${p.svc}</span>`).join("")||"—"}</td></tr>`).join("");
+  document.getElementById("rows").innerHTML=d.hosts.map(h=>`<tr><td style="color:#c084fc;font-family:monospace;font-weight:700">${h.ip}</td><td>${esc(h.name)}</td><td style="font-family:monospace;color:#b8b0c8">${h.mac}</td><td>${h.ports.map(p=>`<span class="badge">:${p.port} ${p.svc}</span>`).join("")||"—"}</td></tr>`).join("");
   b.disabled=false;b.textContent="Scan Network";
 }
 run();
